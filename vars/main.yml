@@ -25,10 +25,11 @@ oh_my_zsh_defaults:
     repository: '{{ oh_my_zsh_upstream_repository }}'
     revision: '{{ oh_my_zsh_upstream_revision }}'
     manage: '{{ oh_my_zsh_upstream_manage }}'
+    force: '{{ oh_my_zsh_upstream_force }}'
   dependencies:
   - name: git
     state: present
-    manage: false
+    manage: true
   - name: zsh
     state: present
     manage: true

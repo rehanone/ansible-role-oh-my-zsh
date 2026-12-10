@@ -1,24 +1,30 @@
 # code: language=ansible
 ---
 # Setup configuration for the role
-- name: Setting OS variables
-  ansible.builtin.include_vars: "{{ lookup('ansible.builtin.first_found', params) }}"
-  vars:
-    params:
-      files:
-        - '{{ ansible_facts.os_family }}.yml'
-        - default.yml
-      paths:
-        - vars/os_family
+- name: Load default OS variables
+  ansible.builtin.include_vars: '{{ role_path }}/vars/os_family/default.yml'
+
+- name: Check for OS family variable file
+  ansible.builtin.stat:
+    path: '{{ role_path }}/vars/os_family/{{ ansible_facts.os_family }}.yml'
+  register: os_family_vars_file
+
+- name: Load OS family variables
+  ansible.builtin.include_vars: '{{ os_family_vars_file.stat.path }}'
+  when: os_family_vars_file.stat.exists
+
+- name: Initialize user configuration accumulator
+  ansible.builtin.set_fact:
+    oh_my_zsh_users_with_defaults: []
 
 - name: Set oh_my_zsh_users_with_defaults
   ansible.builtin.set_fact:
     oh_my_zsh_users_with_defaults: >-
       {{
-          oh_my_zsh_users_with_defaults | default([]) |
-          union( [oh_my_zsh_user_defaults | ansible.builtin.combine(user, recursive=true)] )
+          oh_my_zsh_users_with_defaults | default([]) +
+          [oh_my_zsh_user_defaults | ansible.builtin.combine(user, recursive=true)]
       }}
-  loop: '{{ oh_my_zsh.users }}'
+  loop: '{{ (oh_my_zsh | default({})).users | default([]) }}'
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
@@ -54,7 +60,7 @@
   loop_control:
     loop_var: package
     label: '{{ package.name }}'
-  when: package.manage
+  when: package.manage | bool
 
 - name: Install oh-my-zsh
   ansible.builtin.include_tasks: install.yml
@@ -65,7 +71,7 @@
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
-  when: user.manage and user.state == 'present'
+  when: (user.manage | bool) and user.state == 'present'
 
 - name: Install/set current oh-my-zsh theme
   ansible.builtin.include_tasks: theme.yml
@@ -75,7 +81,7 @@
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
-  when: user.manage and user.state == 'present'
+  when: (user.manage | bool) and user.state == 'present'
 
 - name: Install oh-my-zsh plugins
   ansible.builtin.include_tasks: plugin.yml
@@ -85,7 +91,7 @@
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
-  when: user.manage and user.state == 'present'
+  when: (user.manage | bool) and user.state == 'present'
 
 - name: Install oh-my-zsh fregments
   ansible.builtin.include_tasks: fregment.yml
@@ -93,7 +99,7 @@
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
-  when: user.manage and user.state == 'present'
+  when: (user.manage | bool) and user.state == 'present'
 
 - name: Install oh-my-zsh scripts
   ansible.builtin.include_tasks: script.yml
@@ -103,7 +109,7 @@
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
-  when: user.manage and user.state == 'present'
+  when: (user.manage | bool) and user.state == 'present'
 
 - name: Console setup for Debian family distributions
   ansible.builtin.include_tasks: debian-console-setup.yml
@@ -117,4 +123,4 @@
   loop_control:
     loop_var: user
     label: '{{ user.name }}'
-  when: user.manage and user.state == 'absent'
+  when: (user.manage | bool) and user.state == 'absent'

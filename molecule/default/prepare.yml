@@ -1,0 +1,56 @@
+# code: language=ansible
+---
+- name: Prepare
+  hosts: all
+
+  tasks:
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+      when: ansible_facts.os_family == 'Debian'
+      changed_when: false
+
+    - name: Create test users
+      become: true
+      ansible.builtin.user:
+        name: '{{ item }}'
+        home: '/home/{{ item }}'
+        createhome: true
+      with_items:
+        - test_usr1
+        - test_usr2
+        - test_usr3
+        - test_usr4
+        - test_usr5
+        - test_usr6
+
+    - name: Create pre-existing zshrc for refresh-disabled user
+      become: true
+      ansible.builtin.copy:
+        dest: /home/test_usr4/.zshrc
+        content: |
+          # PRESERVED BY TEST
+          ZSH_THEME="original_theme"
+          plugins=(original_plugin)
+        owner: test_usr4
+        mode: '0644'
+
+    - name: Create previous zshrc backups for cleanup test
+      become: true
+      ansible.builtin.copy:
+        dest: '/home/test_usr1/.zshrc.{{ item }}'
+        content: "backup\n"
+        owner: test_usr1
+        mode: '0644'
+      loop: '{{ range(1, 13) | list }}'
+
+    - name: Install console-setup file
+      become: true
+      ansible.builtin.copy:
+        src: tests/console-setup.sh
+        dest: /etc/default/console-setup
+        force: false
+        owner: root
+        group: root
+        mode: 'u=rwx,go=r'

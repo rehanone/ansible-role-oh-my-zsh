@@ -1,6 +1,29 @@
 # code: language=ansible
 ---
+- name: Check for existing .zshrc
+  become: true
+  ansible.builtin.stat:
+    path: '~{{ user.name }}/.zshrc'
+  register: zshrc_file
+
 - name: 'Set fregments in zshrc file for user: {{ user.name }}'
+  become: true
+  become_user: '{{ user.name }}'
   ansible.builtin.blockinfile:
     path: '~{{ user.name }}/.zshrc'
+    marker: '# {mark} ANSIBLE MANAGED BLOCK: oh-my-zsh fregments'
     block: "{{ user.zshrc_fregments | join('\n') }}"
+  when:
+    - zshrc_file.stat.exists
+    - (user.zshrc_fregments | default([]) | length) > 0
+
+- name: 'Remove fregments from zshrc file for user: {{ user.name }}'
+  become: true
+  become_user: '{{ user.name }}'
+  ansible.builtin.blockinfile:
+    path: '~{{ user.name }}/.zshrc'
+    marker: '# {mark} ANSIBLE MANAGED BLOCK: oh-my-zsh fregments'
+    state: absent
+  when:
+    - zshrc_file.stat.exists
+    - (user.zshrc_fregments | default([]) | length) == 0

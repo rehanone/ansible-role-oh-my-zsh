@@ -1,5 +1,11 @@
 # code: language=ansible
 ---
+- name: Check for existing .zshrc
+  become: true
+  ansible.builtin.stat:
+    path: '~{{ user.name }}/.zshrc'
+  register: zshrc_file
+
 - name: 'Clone custom themes (skipped if using builtin theme)'
   become: true
   become_user: '{{ user.name }}'
@@ -7,7 +13,7 @@
     repo: '{{ theme.repo }}'
     dest: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ theme.name }}'
     depth: 1
-    version: '{{ theme.revision }}'
+    version: '{{ theme.revision | default("master") }}'
   loop: '{{ themes | flatten(levels=1) }}'
   loop_control:
     loop_var: theme
@@ -26,35 +32,33 @@
   loop_control:
     loop_var: theme
     label: '{{ theme.name }}'
-  when: theme.name == user.activate.theme
+  when:
+    - theme.name == user.activate.theme
+    - theme.file is defined
 
 - name: 'Set theme zsh for user: {{ user.name }}'
   become: true
   become_user: '{{ user.name }}'
   ansible.builtin.lineinfile:
     path: '~{{ user.name }}/.zshrc'
-    regexp: |- 
+    regexp: |-
       ^ZSH_THEME
     line: 'ZSH_THEME="{{ user.activate.theme }}"'
+  when: zshrc_file.stat.exists
 
 # --- Cleanup unused themes ---
-- name: Find in use theme files in the custom themes directory (when using built-in theme)
+- name: Initialize in-use theme files
   ansible.builtin.set_fact:
-    in_use_theme_files: >-
-      {{
-        [ 'example.zsh-theme' ] | default([])
-      }}
-  loop: '{{ themes | flatten(levels=1) }}'
-  loop_control:
-    loop_var: theme
-    label: '{{ theme.name }}'
-  when: theme.name != user.activate.theme
+    in_use_theme_files:
+      - example.zsh-theme
 
-- name: Find in use theme files in the custom themes directory (when using custom theme)
+- name: Add active custom theme files to the in-use list
   ansible.builtin.set_fact:
     in_use_theme_files: >-
       {{
-        [ 'example.zsh-theme', theme.name, theme.file ] | default([])
+        in_use_theme_files +
+        [theme.name] +
+        ([theme.file] if theme.file is defined else [])
       }}
   loop: '{{ themes | flatten(levels=1) }}'
   loop_control:
@@ -65,7 +69,8 @@
 - name: Find all theme files in the custom themes directory
   become: true
   become_user: '{{ user.name }}'
-  ansible.builtin.command: 'ls -1 ~{{ user.name }}/.oh-my-zsh/custom/themes'
+  ansible.builtin.shell:
+    cmd: 'ls -1 ~{{ user.name }}/.oh-my-zsh/custom/themes 2>/dev/null || true'
   changed_when: false
   register: all_theme_files
 
@@ -79,4 +84,4 @@
   ansible.builtin.file:
     path: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ item }}'
     state: absent
-  with_items: '{{ unused_theme_files }}'
+  loop: '{{ unused_theme_files }}'

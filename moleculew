@@ -38,12 +38,14 @@ YAMLLINT_VERSION_FILE="$VERSION_DIR/yamllint_version"
 ANSIBLE_LINT_VERSION_FILE="$VERSION_DIR/ansible_lint_version"
 FLAKE8_VERSION_FILE="$VERSION_DIR/flake8_version"
 TESTINFRA_VERSION_FILE="$VERSION_DIR/testinfra_version"
+ANSIBLE_COMPAT_VERSION_FILE="$VERSION_DIR/ansible_compat_version"
 
 BUILD_DEPENDENCIES_INSTALLLED=false
 PYENV_INSTALLED=false
 
 ANSIBLE_VERSION=''
 MOLECULE_VERSION=''
+ANSIBLE_COMPAT_VERSION=''
 PYTHON_VERSION=''
 YAMLLINT_VERSION=''
 ANSIBLE_LINT_VERSION=''
@@ -251,9 +253,9 @@ install_ansible() {
 }
 
 install_molecule() {
-    banner "Installing Molecule $MOLECULE_VERSION into virtualenv $VIRTUAL_ENV"
+    banner "Installing Molecule $MOLECULE_VERSION with ansible-compat $ANSIBLE_COMPAT_VERSION into virtualenv $VIRTUAL_ENV"
 
-    pip install "molecule[docker]==$MOLECULE_VERSION"
+    pip install "ansible-compat==$ANSIBLE_COMPAT_VERSION" "molecule[docker]==$MOLECULE_VERSION"
     echo ''
 }
 
@@ -324,6 +326,7 @@ print_versions() {
     echo "Python: $PYTHON_VERSION"
     echo "Ansible: $ANSIBLE_VERSION"
     echo "Molecule: $MOLECULE_VERSION"
+    echo "ansible-compat: $ANSIBLE_COMPAT_VERSION"
     echo "YamlLint: $YAMLLINT_VERSION"
     echo "Ansible Lint: $ANSIBLE_LINT_VERSION"
     echo "Flake8: $FLAKE8_VERSION"
@@ -347,6 +350,7 @@ wrapper_freeze() {
     echo "$PYTHON_VERSION" > "$PYTHON_VERSION_FILE"
     echo "$ANSIBLE_VERSION" > "$ANSIBLE_VERSION_FILE"
     echo "$MOLECULE_VERSION" > "$MOLECULE_VERSION_FILE"
+    echo "$ANSIBLE_COMPAT_VERSION" > "$ANSIBLE_COMPAT_VERSION_FILE"
     echo "$YAMLLINT_VERSION" > "$YAMLLINT_VERSION_FILE"
     echo "$ANSIBLE_LINT_VERSION" > "$ANSIBLE_LINT_VERSION_FILE"
     echo "$FLAKE8_VERSION" > "$FLAKE8_VERSION_FILE"
@@ -368,6 +372,9 @@ wrapper_unfreeze() {
     fi
     if [[ -f "$MOLECULE_VERSION_FILE" ]]; then
         rm --verbose "$MOLECULE_VERSION_FILE"
+    fi
+    if [[ -f "$ANSIBLE_COMPAT_VERSION_FILE" ]]; then
+        rm --verbose "$ANSIBLE_COMPAT_VERSION_FILE"
     fi
     if [[ -f "$YAMLLINT_VERSION_FILE" ]]; then
         rm --verbose "$YAMLLINT_VERSION_FILE"
@@ -704,6 +711,9 @@ detemine_versions() {
     if [[ $MOLECULE_VERSION == '' ]]; then
         MOLECULE_VERSION="$MOLECULEW_MOLECULE"
     fi
+    if [[ $ANSIBLE_COMPAT_VERSION == '' ]]; then
+        ANSIBLE_COMPAT_VERSION="$MOLECULEW_ANSIBLE_COMPAT"
+    fi
     if [[ $YAMLLINT_VERSION == '' ]]; then
         YAMLLINT_VERSION="$MOLECULEW_YAMLLINT"
     fi
@@ -756,6 +766,15 @@ detemine_versions() {
         query_latest_package_version MOLECULE_VERSION molecule
     fi
 
+    if [[ $ANSIBLE_COMPAT_VERSION == '' ]] || [[ $ANSIBLE_COMPAT_VERSION == 'default' ]]; then
+        if [[ -f $ANSIBLE_COMPAT_VERSION_FILE ]]; then
+            ANSIBLE_COMPAT_VERSION=$(<"$ANSIBLE_COMPAT_VERSION_FILE")
+        fi
+        if [[ $ANSIBLE_COMPAT_VERSION == '' ]]; then
+            ANSIBLE_COMPAT_VERSION='3.0.2'
+        fi
+    fi
+
     if [[ $YAMLLINT_VERSION == '' ]] || [[ $YAMLLINT_VERSION == 'default' ]]; then
         if [[ -f $YAMLLINT_VERSION_FILE ]]; then
             YAMLLINT_VERSION=$(<$YAMLLINT_VERSION_FILE)
@@ -804,7 +823,7 @@ detemine_versions() {
 activate_virtualenv() {
     detemine_versions
 
-    MOLECULE_WRAPPER_ENV="$HOME/.moleculew/ml-${MOLECULE_VERSION}_an-${ANSIBLE_VERSION}_py-${PYTHON_VERSION}_yl-${YAMLLINT_VERSION}_al-${ANSIBLE_LINT_VERSION}_f8-${FLAKE8_VERSION}_ti-${TESTINFRA_VERSION}"
+    MOLECULE_WRAPPER_ENV="$HOME/.moleculew/ml-${MOLECULE_VERSION}_an-${ANSIBLE_VERSION}_ac-${ANSIBLE_COMPAT_VERSION}_py-${PYTHON_VERSION}_yl-${YAMLLINT_VERSION}_al-${ANSIBLE_LINT_VERSION}_f8-${FLAKE8_VERSION}_ti-${TESTINFRA_VERSION}"
 
     if [ ! -f "$MOLECULE_WRAPPER_ENV/bin/activate" ]; then
 

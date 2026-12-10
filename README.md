@@ -7,9 +7,10 @@ Ansible Role: oh-my-zsh
 
 Role to download, install and configure [Oh-My-Zsh](http://ohmyz.sh/).
 
-:thumbsdown: Deprecation Notice :thumbsdown:
---------------------------------------------
-This role is no longer maintained.
+Fork Notice
+-----------
+This is a fork of the GantSign role. The upstream GantSign role is no longer
+maintained; this fork continues to add features.
 
 Requirements
 ------------
@@ -22,14 +23,11 @@ Requirements
 
         * Debian
 
-            * Buster (10)
-            * Bullseye (11)
             * Bookworm (12)
             * Trixie (13)
 
         * Ubuntu
 
-            * Focal (20.04)
             * Jammy (22.04)
             * Noble (24.04)
 
@@ -37,106 +35,116 @@ Requirements
 
         * Rocky Linux
 
-            * 8
             * 9
 
         * Fedora
 
-            * 40
-            * 41
             * 42
 
     * SUSE Family
 
         * openSUSE
 
-            * 15.3
+            * Leap 15.6
 
     * Note: other versions are likely to work but have not been tested.
 
 Role Variables
 --------------
 
-The following variables will change the behavior of this role (default values
-are shown below):
+Flat variables are the defaults applied to every user. Per-user values are
+merged recursively over these defaults.
 
 ```yaml
-# Default theme
+# Default theme and plugins
 oh_my_zsh_theme: robbyrussell
-
-# Default plugins
 oh_my_zsh_plugins:
   - git
 
-# Whether to install by default for all specified users.
-# May be overridden by `oh_my_zsh: state:` under each user.
+# Default user state (present or absent)
 oh_my_zsh_state: present
 
-# Default update mode for Oh-My-Zsh
-# accepted values are:
-# disabled (default)
-# auto
-# reminder
-oh_my_zsh_update_mode: disabled
+# Refresh mode: disabled, auto or reminder
+oh_my_zsh_refresh_mode: disabled
+oh_my_zsh_refresh_frequency: 13
 
-# Default update frequency in days. When the update mode is set to a value other
-# than "disabled", this is the frequency (in days) to check for a new version.
-# The value 0 will check every time a new shell session starts.
-oh_my_zsh_update_frequency: 13
+# Refresh the .zshrc file when the upstream template changes
+oh_my_zsh_refresh_zshrc: true
 
-# Whether to write the ~/.zshrc file
-# May be overridden by `oh_my_zsh: write_zshrc:` under each user.
-oh_my_zsh_write_zshrc: true
+# Keep backups of the previous .zshrc
+oh_my_zsh_backup_zshrc: true
+oh_my_zsh_backup_keep_last_count: 10
 
-# Custom themes
-# These external themes will be installed for those users that specify them as their theme.
-# Themes may require installation of additional dependencies like fonts to display correctly and
-# may have scripts or 'wizards' that must be run to configure themselves
-themes:
-  - name: example-theme-name
-    repo: https://github.com/someuser/example-theme-name.git
+# Set each user's login shell to zsh
+oh_my_zsh_set_shell: true
 
-# Custom plugins
-# These external plugins will be installed for those users that include them in their plugin list.
-plugins:
-  - name: example-plugin-name
-    repo: https://github.com/someuser/example-plugin-name.git
+# Default fregments appended to the end of each .zshrc
+oh_my_zsh_zshrc_fregments: []
 
-# User configuration
-# Important: oh-my-zsh is installed per user so you need to specify the users to install it for.
-users:
-  - name: example1
-    activate:
-      theme: robbyrussell
-      plugins:
-        - git
+# Default scripts created in each user's home directory
+oh_my_zsh_scripts: []
+
+# oh-my-zsh upstream repository settings
+oh_my_zsh_upstream_repository: 'https://github.com/ohmyzsh/ohmyzsh.git'
+oh_my_zsh_upstream_revision: master
+oh_my_zsh_upstream_manage: true
+
+# Reset local commits/modifications in ~/.oh-my-zsh when updating.
+# Untracked files such as ~/.oh-my-zsh/custom are preserved.
+oh_my_zsh_upstream_force: true
+
+# Role configuration
+oh_my_zsh:
+  debug: false
+
+  # Custom themes are cloned into ~/.oh-my-zsh/custom/themes.
+  # revision defaults to master. file is required to create the theme symlink.
+  custom_themes:
+    - name: powerlevel10k
+      repo: https://github.com/romkatv/powerlevel10k.git
+      revision: master
+      file: powerlevel10k.zsh-theme
+
+  # Custom plugins are cloned into ~/.oh-my-zsh/custom/plugins.
+  # revision defaults to master.
+  custom_plugins:
+    - name: zsh-autosuggestions
+      repo: https://github.com/zsh-users/zsh-autosuggestions.git
+      revision: master
+
+  # Scripts are created in the user's home directory.
+  custom_scripts:
+    - name: scripts.sh
+      path: profile
+      mode: '0755'
+      content: |
+        #!/bin/sh
+        export EXAMPLE=1
+
+  users:
+    - name: example1
+      state: present
+      activate:
+        theme: robbyrussell
+        plugins:
+          - git
       refresh:
         mode: reminder
         frequency: 3
-  - name: example2
-    activate:
-      theme: robbyrussell
-      plugins:
-        - git
-        - mvn
-      refresh:
-        mode: auto
-        frequency: 10
-  - name: example3
-    state: absent
-  - name: example4
-    activate:
-      theme: powerlevel10k
-      plugins:
-        - git
-        - virtualenv
-        - zsh-autosuggestions
-        - zsh-hist
-        - zsh-syntax-highlighting
-      refresh:
-        mode: auto
-        frequency: 10
+        zshrc: true
+      backup:
+        zshrc: true
+        keep_last_count: 10
+      zshrc_fregments:
+        - 'export EXAMPLE_FREGMENT=1'
+    - name: example2
+      state: absent
 ```
+
+Per-user `activate.scripts` are merged with `custom_scripts` by script name.
+Override any flat default per user by setting the matching key directly on the
+user, for example `refresh.mode`, `refresh.frequency`, `backup.zshrc`,
+`set_shell`, or `zshrc_fregments`.
 
 Example Playbook
 ----------------
@@ -144,31 +152,32 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-    - role: gantsign.oh-my-zsh
+    - role: rehanone.ohmyzsh
       vars:
         oh_my_zsh:
-        custom_plugins:
-        - name: zsh-autosuggestions
-          repo: https://github.com/zsh-users/zsh-autosuggestions.git
-        - name: zsh-hist
-          repo: https://github.com/marlonrichert/zsh-hist.git
-        - name: zsh-syntax-highlighting
-          repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
-        custom_themes:
-        - name: powerlevel10k
-          repo: https://github.com/romkatv/powerlevel10k.git
-        users:
-        - name: example
-          activate:
-            theme: powerlevel10k
-            plugins:
-              - git
-              - virtualenv
-              - zsh-autosuggestions
-              - zsh-hist
-              - zsh-syntax-highlighting
-          refresh:
-            zshrc: true
+          custom_plugins:
+            - name: zsh-autosuggestions
+              repo: https://github.com/zsh-users/zsh-autosuggestions.git
+            - name: zsh-hist
+              repo: https://github.com/marlonrichert/zsh-hist.git
+            - name: zsh-syntax-highlighting
+              repo: https://github.com/zsh-users/zsh-syntax-highlighting.git
+          custom_themes:
+            - name: powerlevel10k
+              repo: https://github.com/romkatv/powerlevel10k.git
+              file: powerlevel10k.zsh-theme
+          users:
+            - name: example
+              activate:
+                theme: powerlevel10k
+                plugins:
+                  - git
+                  - virtualenv
+                  - zsh-autosuggestions
+                  - zsh-hist
+                  - zsh-syntax-highlighting
+              refresh:
+                zshrc: true
 ```
 
 More Roles From GantSign

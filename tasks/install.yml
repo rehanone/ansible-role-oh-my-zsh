@@ -8,25 +8,28 @@
     dest: '~{{ user.name }}/.oh-my-zsh'
     depth: 1
     version: '{{ upstream.revision }}'
-  when: upstream.manage
+    force: '{{ upstream.force | default(true) | bool }}'
+  when: upstream.manage | bool
   register: updated_main_repo
-
-# - name: Set permissions of oh-my-zsh
-#   become: true
-#   ansible.builtin.file:
-#     path: '~{{ user.name }}/.oh-my-zsh'
-#     # Prevent the cloned repository from having insecure permissions. Failing to do
-#     # so causes compinit() calls to fail with "command not found: compdef" errors
-#     # for users with insecure umasks (e.g., "002", allowing group writability).
-#     mode: 'go-w'
-#     recurse: true
 
 - name: Set default user shell to zsh
   become: true
   ansible.builtin.user:
     name: '{{ user.name }}'
     shell: '{{ shell_paths.zsh }}'
-  when: user.set_shell
+  when: user.set_shell | bool
+
+- name: Check for existing .zshrc
+  become: true
+  ansible.builtin.stat:
+    path: '~{{ user.name }}/.zshrc'
+  register: zshrc_file
+
+- name: Check for upstream zshrc template
+  become: true
+  ansible.builtin.stat:
+    path: '~{{ user.name }}/.oh-my-zsh/templates/zshrc.zsh-template'
+  register: upstream_zshrc_template
 
 - name: 'Copy zshrc.zsh-template to .zshrc for user: {{ user.name }}'
   become: true
@@ -36,11 +39,21 @@
     dest: '~{{ user.name }}/.zshrc'
     remote_src: true
     mode: 'u=rw,go=r'
-    backup: '{{ user.backup.zshrc }}'
-  when: updated_main_repo.changed and user.refresh.zshrc
+    backup: '{{ user.backup.zshrc | bool }}'
+  when: >-
+    upstream_zshrc_template.stat.exists and
+    (
+      not zshrc_file.stat.exists or
+      (
+        (updated_main_repo.changed | default(false)) and
+        (user.refresh.zshrc | bool)
+      )
+    )
+  register: zshrc_copy
 
 - name: Find previous backups of .zshrc
   become: true
+  become_user: '{{ user.name }}'
   ansible.builtin.shell:
     cmd: 'ls -1tr .zshrc.[0-9]* || true'
     chdir: '~{{ user.name }}'
@@ -48,34 +61,47 @@
   register: backups_to_clean
 
 - name: Delete previous backups of .zshrc
+  become: true
+  become_user: '{{ user.name }}'
   ansible.builtin.file:
     path: '~{{ user.name }}/{{ item }}'
     state: absent
-  with_items: >-
+  loop: >-
     {{
-      backups_to_clean.stdout_lines[:-(user.backup.keep_last_count)]
+      (backups_to_clean.stdout_lines | default([]))[
+        0:((backups_to_clean.stdout_lines | default([]) | length) -
+           (user.backup.keep_last_count | int))
+      ]
+      if ((backups_to_clean.stdout_lines | default([]) | length) -
+          (user.backup.keep_last_count | int)) > 0
+      else []
     }}
-
+  when: user.backup.zshrc | bool
 
 - name: Enable refresh frequency in .zshrc
   ansible.builtin.include_tasks: subtasks/enable_zshrc_refresh_frequency.yml
   vars:
     username: '{{ user.name }}'
     refresh_frequency: '{{ user.refresh.frequency }}'
-  when: user.refresh.frequency != oh_my_zsh_refresh_frequency
+  when:
+    - (zshrc_file.stat.exists or (zshrc_copy.changed | default(false))) | bool
+    - (user.refresh.frequency | int) != (oh_my_zsh_refresh_frequency | int)
 
 - name: Disable refresh frequency in .zshrc
   ansible.builtin.include_tasks: subtasks/disable_zshrc_refresh_frequency.yml
   vars:
     username: '{{ user.name }}'
     refresh_frequency: '{{ oh_my_zsh_refresh_frequency }}'
-  when: user.refresh.frequency == oh_my_zsh_refresh_frequency
+  when:
+    - (zshrc_file.stat.exists or (zshrc_copy.changed | default(false))) | bool
+    - (user.refresh.frequency | int) == (oh_my_zsh_refresh_frequency | int)
 
 - name: Enable refresh mode in .zshrc
   ansible.builtin.include_tasks: subtasks/enable_zshrc_refresh_mode.yml
   vars:
     username: '{{ user.name }}'
     refresh_mode: '{{ user.refresh.mode }}'
+  when: (zshrc_file.stat.exists or (zshrc_copy.changed | default(false))) | bool
 
 - name: Disable other refresh modes in .zshrc
   ansible.builtin.include_tasks: subtasks/disable_zshrc_refresh_mode.yml
@@ -85,3 +111,4 @@
   loop: '{{ oh_my_zsh_refresh_modes | difference([user.refresh.mode]) }}'
   loop_control:
     loop_var: mode
+  when: (zshrc_file.stat.exists or (zshrc_copy.changed | default(false))) | bool

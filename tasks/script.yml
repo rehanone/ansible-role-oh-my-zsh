@@ -23,8 +23,9 @@
     label: '~{{ user.name }}/{{ script.path }}'
   when: script.path is defined and script.content is defined and script.mode is defined
 
-- name: 'Create custom scripts'
+- name: 'Create custom scripts'  # noqa: template-instead-of-copy
   become: true
+  become_user: '{{ user.name }}'
   ansible.builtin.copy:
     content: '{{ script.content }}'
     dest: '~{{ user.name }}/{{ script.path }}/{{ script.name }}'

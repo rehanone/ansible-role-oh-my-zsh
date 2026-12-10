@@ -8,6 +8,9 @@ oh_my_zsh_debug: false
 oh_my_zsh_upstream_repository: 'https://github.com/ohmyzsh/ohmyzsh.git'
 oh_my_zsh_upstream_revision: master
 oh_my_zsh_upstream_manage: true
+# Reset local commits/modifications in ~/.oh-my-zsh when updating.
+# Untracked files such as ~/.oh-my-zsh/custom are preserved.
+oh_my_zsh_upstream_force: true
 
 # Default theme
 oh_my_zsh_theme: robbyrussell
@@ -35,24 +38,16 @@ oh_my_zsh_refresh_frequency: 13
 # The refresh behaviour of the .zshrc file as the template file changes in upstream repo. The default value is `true`
 oh_my_zsh_refresh_zshrc: true
 
-# Whether to write the ~/.zshrc file
-# May be overridden by `oh_my_zsh: write_zshrc:` under each user.
-# oh_my_zsh_write_zshrc: true
-
 # Keep backup of the previous .zshrc file when it is updated. The default value is `true`
 oh_my_zsh_backup_zshrc: true
 
-# THe count of last backups to keep of the previous .zshrc file when it is updated. The default value is 10
+# The count of last backups to keep of the previous .zshrc file when it is updated. The default value is 10
 oh_my_zsh_backup_keep_last_count: 10
-
-
-# Default .zshrc template. Can be overridden to use an external template.
-# oh_my_zsh_template: templates/zshrc.j2
 
 # Set user's shell to ZSH
 oh_my_zsh_set_shell: true
 
-# Fregments that get appeneded at the end of the .zshrc file.
+# Fregments that get appended at the end of the .zshrc file.
 oh_my_zsh_zshrc_fregments: []
 
 # Scripts that get created in the users home directory.
