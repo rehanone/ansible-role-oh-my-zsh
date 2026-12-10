@@ -14,6 +14,7 @@
     dest: '~{{ user.name }}/.oh-my-zsh/custom/plugins/{{ plugin.name }}'
     depth: 1
     version: '{{ plugin.revision | default("master") }}'
+    force: '{{ plugin.force | default(custom_force) | bool }}'
   loop: '{{ plugins | flatten(levels=1) }}'
   loop_control:
     loop_var: plugin

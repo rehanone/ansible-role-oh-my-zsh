@@ -21,6 +21,7 @@ The role directory must be named `ansible-role-oh-my-zsh`; molecule enforces thi
 - Public entry var is `oh_my_zsh` with `users`, `custom_plugins`, `custom_themes`, `custom_scripts`; each entry in `users` is merged directly over the per-user defaults in `tasks/oh_my_zsh.yml`. There is no nested per-user `oh_my_zsh:` key.
 - `.zshrc` is created if missing, then overwritten from the upstream template only when the repo changed and `refresh.zshrc` is true.
 - `oh_my_zsh_upstream_force` defaults to `true`; it resets local commits/modifications in `~/.oh-my-zsh` while leaving untracked `custom/` content alone.
+- `oh_my_zsh_custom_force` defaults to `true`; it resets local commits/modifications in cloned custom plugins/themes and can be overridden per entry with `force`.
 - Keep the intentional misspelling `fregment` / `fregments` (`tasks/fregment.yml`, `oh_my_zsh_zshrc_fregments`, `zshrc_fregments`). These are public names; don't "fix" them.
 
 ## Structure

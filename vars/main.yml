@@ -33,6 +33,7 @@ oh_my_zsh_defaults:
   - name: zsh
     state: present
     manage: true
+  custom_force: '{{ oh_my_zsh_custom_force }}'
   custom_plugins: []
   custom_themes: []
   custom_scripts: []

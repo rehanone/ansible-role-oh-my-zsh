@@ -14,6 +14,7 @@
     dest: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ theme.name }}'
     depth: 1
     version: '{{ theme.revision | default("master") }}'
+    force: '{{ theme.force | default(custom_force) | bool }}'
   loop: '{{ themes | flatten(levels=1) }}'
   loop_control:
     loop_var: theme

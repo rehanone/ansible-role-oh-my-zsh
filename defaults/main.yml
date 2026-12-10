@@ -12,6 +12,9 @@ oh_my_zsh_upstream_manage: true
 # Untracked files such as ~/.oh-my-zsh/custom are preserved.
 oh_my_zsh_upstream_force: true
 
+# Reset local commits/modifications in custom plugin/theme clones when updating.
+oh_my_zsh_custom_force: true
+
 # Default theme
 oh_my_zsh_theme: robbyrussell
 

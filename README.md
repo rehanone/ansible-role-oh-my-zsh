@@ -93,12 +93,17 @@ oh_my_zsh_upstream_manage: true
 # Untracked files such as ~/.oh-my-zsh/custom are preserved.
 oh_my_zsh_upstream_force: true
 
+# Reset local commits/modifications in custom plugin/theme clones when updating.
+# Can be overridden per plugin/theme with a `force` key.
+oh_my_zsh_custom_force: true
+
 # Role configuration
 oh_my_zsh:
   debug: false
 
   # Custom themes are cloned into ~/.oh-my-zsh/custom/themes.
-  # revision defaults to master. file is required to create the theme symlink.
+  # revision defaults to master, force defaults to oh_my_zsh_custom_force.
+  # file is required to create the theme symlink.
   custom_themes:
     - name: powerlevel10k
       repo: https://github.com/romkatv/powerlevel10k.git
@@ -106,7 +111,7 @@ oh_my_zsh:
       file: powerlevel10k.zsh-theme
 
   # Custom plugins are cloned into ~/.oh-my-zsh/custom/plugins.
-  # revision defaults to master.
+  # revision defaults to master, force defaults to oh_my_zsh_custom_force.
   custom_plugins:
     - name: zsh-autosuggestions
       repo: https://github.com/zsh-users/zsh-autosuggestions.git
