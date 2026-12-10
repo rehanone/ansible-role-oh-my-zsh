@@ -1,0 +1,87 @@
+# code: language=ansible
+---
+- name: Check for existing .zshrc
+  become: true
+  ansible.builtin.stat:
+    path: '~{{ user.name }}/.zshrc'
+  register: zshrc_file
+
+- name: 'Clone custom themes (skipped if using builtin theme)'
+  become: true
+  become_user: '{{ user.name }}'
+  ansible.builtin.git:
+    repo: '{{ theme.repo }}'
+    dest: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ theme.name }}'
+    depth: 1
+    version: '{{ theme.revision | default("master") }}'
+  loop: '{{ themes | flatten(levels=1) }}'
+  loop_control:
+    loop_var: theme
+    label: '{{ theme.name }}'
+  when: theme.name == user.activate.theme
+
+- name: Symlink custom theme file in the main custom directory
+  become: true
+  become_user: '{{ user.name }}'
+  ansible.builtin.file:
+    src: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ theme.name }}/{{ theme.file }}'
+    dest: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ theme.file }}'
+    force: true
+    state: link
+  loop: '{{ themes | flatten(levels=1) }}'
+  loop_control:
+    loop_var: theme
+    label: '{{ theme.name }}'
+  when:
+    - theme.name == user.activate.theme
+    - theme.file is defined
+
+- name: 'Set theme zsh for user: {{ user.name }}'
+  become: true
+  become_user: '{{ user.name }}'
+  ansible.builtin.lineinfile:
+    path: '~{{ user.name }}/.zshrc'
+    regexp: |-
+      ^ZSH_THEME
+    line: 'ZSH_THEME="{{ user.activate.theme }}"'
+  when: zshrc_file.stat.exists
+
+# --- Cleanup unused themes ---
+- name: Initialize in-use theme files
+  ansible.builtin.set_fact:
+    in_use_theme_files:
+      - example.zsh-theme
+
+- name: Add active custom theme files to the in-use list
+  ansible.builtin.set_fact:
+    in_use_theme_files: >-
+      {{
+        in_use_theme_files +
+        [theme.name] +
+        ([theme.file] if theme.file is defined else [])
+      }}
+  loop: '{{ themes | flatten(levels=1) }}'
+  loop_control:
+    loop_var: theme
+    label: '{{ theme.name }}'
+  when: theme.name == user.activate.theme
+
+- name: Find all theme files in the custom themes directory
+  become: true
+  become_user: '{{ user.name }}'
+  ansible.builtin.shell:
+    cmd: 'ls -1 ~{{ user.name }}/.oh-my-zsh/custom/themes 2>/dev/null || true'
+  changed_when: false
+  register: all_theme_files
+
+- name: Find unused theme files in the custom themes directory
+  ansible.builtin.set_fact:
+    unused_theme_files: '{{ all_theme_files.stdout_lines | difference(in_use_theme_files) }}'
+
+- name: Remove unused theme files in the custom themes directory
+  become: true
+  become_user: '{{ user.name }}'
+  ansible.builtin.file:
+    path: '~{{ user.name }}/.oh-my-zsh/custom/themes/{{ item }}'
+    state: absent
+  loop: '{{ unused_theme_files }}'

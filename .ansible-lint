@@ -1,2 +1,7 @@
 skip_list:
-  - '106'  # Role name {} does not match ``^[a-z][a-z0-9_]+$`` pattern'
+  - '106'  # Role name {} does not match ``^[a-z][a-z0-9_]+$`` pattern
+
+# The pinned ansible-lint schema predates the OS versions declared in
+# meta/main.yml. Remove this once ansible-lint is upgraded.
+exclude_paths:
+  - meta/main.yml

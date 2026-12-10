@@ -5,7 +5,11 @@ on:
     branches:
       - master
       - develop
+      - 'develop/**'
   pull_request: {}
+
+permissions:
+  contents: read
 
 env:
   MOLECULEW_USE_SYSTEM: 'true'
@@ -15,32 +19,36 @@ env:
 jobs:
   test:
     name: Molecule test
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        ansible-version:
-          - '7.3.0' # max-ansible-test-version
-          - '5.10.0' # min-ansible-test-version
+        include:
+          - ansible-version: '7.3.0' # max-ansible-test-version
+            python-version: '3.11'
+          - ansible-version: '5.10.0' # min-ansible-test-version
+            python-version: '3.10'
 
     env:
       MOLECULEW_ANSIBLE: ${{ matrix.ansible-version }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.9'
+          python-version: ${{ matrix.python-version }}
 
       - name: Cache Molecule
         id: molecule-cache
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: ~/.moleculew
-          key: Ansible-${{ matrix.ansible-version }}-${{ hashFiles('.moleculew/**') }}
+          key: Ansible-${{ matrix.ansible-version }}-Python-${{ matrix.python-version }}-${{ hashFiles('.moleculew/**', 'moleculew') }}
 
       - name: Install dependencies
         if: steps.molecule-cache.outputs.cache-hit != 'true'
@@ -50,11 +58,11 @@ jobs:
         run: ./moleculew wrapper-versions
 
       - name: Login to Docker Hub
-        if: '!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository'
-        uses: docker/login-action@v2
+        if: ${{ env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != '' }}
+        uses: docker/login-action@v4
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
 
       - name: Molecule test
         run: ./moleculew test
@@ -66,7 +74,7 @@ jobs:
   test-all:
     if: ${{ always() }}
     name: Test (matrix)
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     needs: test
     steps:
       - name: Check test matrix status

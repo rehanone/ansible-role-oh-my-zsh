@@ -1,0 +1,7 @@
+# code: language=ansible
+---
+# The path to the ZSH executable
+oh_my_zsh_zsh_path: /bin/zsh
+
+# The path to the bash executable
+oh_my_zsh_bash_path: /bin/bash

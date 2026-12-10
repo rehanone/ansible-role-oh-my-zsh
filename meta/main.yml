@@ -8,28 +8,26 @@ galaxy_info:
   platforms:
     - name: EL
       versions:
-        - '8'
+        - '9'
     - name: Fedora
       versions:
-        - '35'
+        - '42'
     - name: opensuse
       versions:
-        - '15.3'
+        - all
     - name: Ubuntu
       versions:
-        - bionic
-        - focal
+        - jammy
+        - noble
     - name: Debian
       versions:
-        - stretch
-        - buster
-        - bullseye
-    - name: FreeBSD
-      versions:
-        - '13.0'
+        - bookworm
+        - trixie
   galaxy_tags:
     - ohmyzsh
     - zsh
     - shell
     - development
+collections:
+  - community.general
 dependencies: []
